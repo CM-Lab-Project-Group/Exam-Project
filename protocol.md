@@ -63,7 +63,7 @@ Key names are kept exactly as above. Unknown extra keys must be ignored by the r
 | `2` | `HEARTBEAT_RESPONSE` | ESP -> PC | `severity` | heartbeat id + 1 | no (it is the ACK) |
 | `3` | `DECIBLES_UPDATE` | ESP -> PC | `decibles` | none | no (best effort) |
 | `4` | `TRIGGER_CAMERA` | PC -> ESP | none | sender's next id | yes |
-| `5` | `SOUND_THRESHOLD_UPDATE` | PC -> ESP | `sound_tresh` | sender's next id | yes |
+| `5` | `SOUND_THRESHOLD_UPDATE` | ESP -> PC | `sound_tresh` | sender's next id | yes |
 | `6` | `EVENT` | ESP -> PC | `event_type`, `state` | sender's next id | yes |
 | `7` | `ERROR` | both | `error_code` | none | no, never |
 | `8` | `RESET` | PC -> ESP | none | always `0` | yes (ACK with id `1`) |
@@ -354,7 +354,7 @@ The emergency state is for a fault that is unconditional and unrecoverable. Eith
 PC  -> ESP : {"packet_type": 1, "packet_id": 40}
 ESP -> PC  : {"packet_type": 2, "packet_id": 41, "severity": 0}
 
-ESP -> PC  : {"packet_type": 3, "decibles": 62}
+PC -> ESP  : {"packet_type": 3, "decibles": 62}
 
 PC  -> ESP : {"packet_type": 4, "packet_id": 41}
 ESP -> PC  : {"packet_type": 0, "packet_id": 42}
