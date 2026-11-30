@@ -61,7 +61,7 @@ Key names are kept exactly as above. Unknown extra keys must be ignored by the r
 | `0` | `ACK` | both | none | received id + 1 | no |
 | `1` | `HEARTBEAT` | PC -> ESP | none | sender's next id | answered by `HEARTBEAT_RESPONSE` |
 | `2` | `HEARTBEAT_RESPONSE` | ESP -> PC | `severity` | heartbeat id + 1 | no (it is the ACK) |
-| `3` | `DECIBLES_UPDATE` | ESP -> PC | `decibles` | none | no (best effort) |
+| `3` | `DECIBLES_UPDATE` | PC -> ESP | `decibles` | none | no (best effort) |
 | `4` | `TRIGGER_CAMERA` | PC -> ESP | none | sender's next id | yes |
 | `5` | `SOUND_THRESHOLD_UPDATE` | ESP -> PC | `sound_tresh` | sender's next id | yes |
 | `6` | `EVENT` | ESP -> PC | `event_type`, `state` | sender's next id | yes |
