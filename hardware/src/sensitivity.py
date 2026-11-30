@@ -20,10 +20,10 @@ def setup():
 
 
 def read():
-    """Current knob position, 0.0 to 1.0 (None if setup() wasn't called)."""
+    """Current knob position, 0 to 100 (None if setup() wasn't called)."""
     if _adc is None:
         return None
-    return _adc.read_u16() / 65535
+    return round(_adc.read_u16() * 100 / 65535)
 
 
 def read_if_changed():
@@ -38,3 +38,10 @@ def read_if_changed():
         return value
 
     return None
+
+
+def stop():
+    """Disable the knob for good (lockdown/emergency).
+    After this, read() and read_if_changed() return None."""
+    global _adc
+    _adc = None
