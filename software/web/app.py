@@ -41,7 +41,7 @@ async def ws_handler(websocket: async_wss.ServerConnection):
 
 def assemble_status_dict() -> dict:
     camera_status = camera.status()
-    device = audio.input_device[0]
+    device = audio.input_device
     return {
         "volume": audio.volume_percent,
         "device": device["name"],
