@@ -1,12 +1,13 @@
-from networking import register_handler
+from networking import register_handler, PacketType
 
 
-async def __handle_heartbeat_requrest(data: dict) -> dict:
+async def _handle_heartbeat(packet):
     return {
-        "packet_type": "ack",
-        "packet_id": data.get("packet_id", -1)
+        "packet_type": PacketType.HEARTBEAT_RESPONSE,
+        "packet_id": (packet["packet_id"] + 1) % 65536,
+        "severity": 0,
     }
 
 
-def register_hearbeat():
-    register_handler("heartbeat", __handle_heartbeat_requrest)
+def register_heartbeat():
+    register_handler(PacketType.HEARTBEAT, _handle_heartbeat)
