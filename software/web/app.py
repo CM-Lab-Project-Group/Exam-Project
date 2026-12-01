@@ -151,7 +151,7 @@ def get_recording_filenames(iterator: Iterator[Path]) -> list[str]:
 @app.get("/api/recordings")
 def get_recordings():
     data = {
-        "video": get_recording_filenames(RECORDINGS_DIR.glob("*.webm")),
+        "video": get_recording_filenames(f for f in RECORDINGS_DIR.iterdir() if f.suffix in (".webm", ".mp4")),
         "audio": get_recording_filenames(AUDIO_RECORDINGS_DIR.glob("*.wav")),
     }
     return jsonify(data)
@@ -165,7 +165,7 @@ def stream_video(filename):
 
     return send_file(
         str(file_path.absolute()),
-        mimetype="video/webm",
+        mimetype="video/mp4" if file_path.suffix == ".mp4" else "video/webm",
         conditional=True,
     )
 
