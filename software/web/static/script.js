@@ -129,6 +129,15 @@ async function setVolume(volume) {
     volumeValue.textContent = Math.round(volume);
 }
 
+let isDraggingSlider = false;
+
+/** @param {number | undefined} threshold */
+function setThreshold(threshold) {
+    if (threshold === undefined || isDraggingSlider) return;
+    thresholdSlider.value = threshold;
+    thresholdValue.textContent = threshold;
+}
+
 async function sendThreshold() {
     await fetch("/api/threshold", {
         method: "POST",
