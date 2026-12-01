@@ -50,6 +50,7 @@ def assemble_status_dict() -> dict:
         "camera_on": camera_status.camera_on,
         "recording": camera_status.recording,
         "threshold": trigger.threshold,
+        "trigger_active": trigger.active,
         "image_size": {
             "width": camera_status.image_size[0],
             "height": camera_status.image_size[1]
