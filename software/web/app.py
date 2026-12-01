@@ -49,6 +49,7 @@ def assemble_status_dict() -> dict:
         "device": device["name"],
         "camera_on": camera_status.camera_on,
         "recording": camera_status.recording,
+        "threshold": trigger.threshold,
         "image_size": {
             "width": camera_status.image_size[0],
             "height": camera_status.image_size[1]
@@ -117,6 +118,15 @@ def api_start_recording():
 def api_stop_recording():
     finished = camera.stop_recording()
     return jsonify({**camera.status().__dict__, "saved_file": finished}), 200
+
+@app.post("/api/threshold")
+def api_threshold():
+    data = request.get_json(silent=True) or {}
+    value = data.get("threshold")
+    if not isinstance(value, int):
+        return jsonify({"error": "threshold must be a whole number 0-100"}), 400
+    trigger.set_threshold(value)
+    return jsonify({"threshold": trigger.threshold}), 200
 
 @app.get("/video_feed")
 def video_feed():

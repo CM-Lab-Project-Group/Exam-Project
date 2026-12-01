@@ -1,8 +1,8 @@
 import threading
 import time
 
-SOUND_LEVEL = 40      # volume (0-100) that counts as "sound"
-QUIET_SECONDS = 3.0   # stop recording after this long without sound
+DEFAULT_THRESHOLD = 40  # volume (0-100) that counts as "sound"
+QUIET_SECONDS = 3.0     # stop recording after this long without sound
 
 
 class SoundTrigger:
@@ -10,6 +10,10 @@ class SoundTrigger:
         self._camera = camera
         self._audio = audio
         self._last_sound_s = 0.0
+        self.threshold = DEFAULT_THRESHOLD
+
+    def set_threshold(self, value: int) -> None:
+        self.threshold = max(0, min(100, value))
 
     def start(self) -> None:
         """Start listening in a background thread."""
@@ -23,7 +27,7 @@ class SoundTrigger:
     def _check(self) -> None:
         now = time.monotonic()
 
-        if self._audio.volume_percent >= SOUND_LEVEL:
+        if self._audio.volume_percent >= self.threshold:
             self._last_sound_s = now
             self._camera.start_camera()      # does nothing if already on
             self._camera.start_recording()   # does nothing if already recording
