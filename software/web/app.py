@@ -10,6 +10,7 @@ from werkzeug.utils import secure_filename
 import websockets.asyncio.server as async_wss
 
 from videoStreaming import ServerCamera, RECORDINGS_DIR
+from soundTrigger import SoundTrigger
 
 def megabytes_to_bytes(megabytes: int):
     return megabytes * 1024 * 1024
@@ -27,6 +28,7 @@ active_recordings = {}
 
 camera = ServerCamera(0, target_fps=30.0)
 audio = AudioReader(2)
+trigger = SoundTrigger(camera, audio)
 
 
 async def ws_handler(websocket: async_wss.ServerConnection):
@@ -175,6 +177,7 @@ def serve_static_file(path):
 
 if __name__ == "__main__":
     audio.start_recording()
+    trigger.start()
 
     if not app.debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
         start_ws_background_thread()
