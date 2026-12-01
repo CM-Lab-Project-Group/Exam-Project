@@ -35,7 +35,7 @@ def get_input_devices(default_hostapi_only: bool = True) -> list[dict]:
 
 class AudioReader:
     CHUNK_SIZE = 1024
-    CHANNELS = 2
+    CHANNELS = 1    # 2 channels doesn't work on macOS for some reason; should still work normally (?)
     RATE = 44100
     DTYPE = "int16"
     MAX_INT16 = 32_768.0
