@@ -15,9 +15,10 @@ _last_value = None  # last value that was reported (None = nothing reported yet)
 def setup():
     """Call once at startup."""
     global _adc
-    _adc = ADC(Pin(POT_PIN))
-    # Read the full 0-3.3 V range (without this the ADC only reads up to ~1 V)
-    _adc.atten(ADC.ATTN_11DB)
+    _adc = ADC(
+        Pin(POT_PIN),
+        atten=ADC.ATTN_11DB  # Read the full 0-3.3 V range (without this the ADC only reads up to ~1 V)
+    )
 
 
 def read():
