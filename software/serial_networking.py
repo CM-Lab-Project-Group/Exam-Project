@@ -3,15 +3,27 @@ import inspect
 import json
 import asyncio
 from typing import Any, Callable, Awaitable
+import constants as const
+
+class PacketEnvelope:
+    data: bytes
+    _packet_id: int | None
+    _packet_type: const.PacketType
+
+    def __init__(self, *, packet_type: const.PacketType, packet_id: int | None, data: bytes) -> None:
+        self.data = data
+        self._packet_id = packet_id
+        self._packet_type = packet_type
 
 Handler = Callable[[dict[str, Any]], None | Awaitable[None]]
-__HANDLERS: dict[str, Handler] = {}
+__HANDLERS: dict[const.PacketType, Handler] = {}
 
-# The internal stack to queue packages that need to be sent to the esp32
-__send_queue: asyncio.Queue[bytes] = asyncio.Queue()
+__send_queue: asyncio.Queue[PacketEnvelope] = asyncio.Queue()
+
+current_packet_id: int = 0
 
 
-def register_handler(packet_type: str, handler: Handler):
+def register_handler(packet_type: const.PacketType, handler: Handler):
     print(f"Registered handler for packet type: {packet_type}")
     __HANDLERS[packet_type] = handler
 
@@ -23,18 +35,18 @@ async def _handle_receive(text: str):
         print(e)
         return
 
-    packet_id = payload.get("packet_id", None)
-    packet_type = payload.get("packet_type", None)
-
-    print(f"Received packet of type {packet_type} with id {packet_id}")
+    packet_id: int | None = payload.get("packet_id", None)
+    packet_type: const.PacketType | None = payload.get("packet_type", None)
 
     if not packet_type or not packet_id:
         return
 
+    print(f"Received packet of type {const.name_of(const.PacketType, packet_type)} with id {packet_id}")
+
     await _call_correct_handler(packet_type, payload)
 
 
-async def _call_correct_handler(packet_type: str, payload: dict[str, Any]):
+async def _call_correct_handler(packet_type: const.PacketType, payload: dict[str, Any]):
     handler = __HANDLERS.get(packet_type, None)
     if not handler:
         return
@@ -56,10 +68,25 @@ def write_serial(payload: dict):
     Args:
         payload (dict): _description_
     """
+    packet_type: const.PacketType | None = payload.get("packet_type")
+    if not packet_type:
+        raise ValueError("Packet does not include a packet_type, which is required")
     data = json.dumps(payload)
+    next_id = const.next_id(current_packet_id)
+    if packet_type in [
+        const.PacketType.ERROR,
+        const.PacketType.DECIBLES_UPDATE
+    ]:
+        next_id = None
+
     sendoff = data + "\n"
     print(f"Queueing {data}")
-    __send_queue.put_nowait(sendoff.encode())
+
+    __send_queue.put_nowait(PacketEnvelope(
+        packet_type=packet_type,
+        packet_id=next_id,
+        data=sendoff.encode(),
+    ))
 
 
 async def _read_loop(s: serial.Serial):
@@ -70,12 +97,11 @@ async def _read_loop(s: serial.Serial):
         print(f"Received: {line!r}")
         await _handle_line(line)
 
-
 async def _write_loop(s: serial.Serial):
     while True:
-        packet = await __send_queue.get()
-        print(f"Sending: {packet.decode(errors="replace").strip()}")
-        await asyncio.to_thread(s.write, packet)
+        envelope = await __send_queue.get()
+        print(f"Sending: {envelope.data.decode(errors="replace").strip()}")
+        await asyncio.to_thread(s.write, envelope.data)
         __send_queue.task_done()
 
 async def run_serial(serial_url: str = "rfc2217://localhost:4000"):
