@@ -12,9 +12,8 @@ def main():
     print("Turn the knob...")
 
     while True:
-        value = sensitivity.read_if_changed()
-        if value is not None:
-            print("Sensitivity:", round(value, 2))
+        if sensitivity.has_changed():
+            print("Sensitivity:", sensitivity.read())
 
         time.sleep_ms(50)
 
