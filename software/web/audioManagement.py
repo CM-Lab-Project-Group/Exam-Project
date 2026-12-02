@@ -100,7 +100,7 @@ class AudioReader:
         return ((clamped - self.MIN_DBFS) / abs(self.MIN_DBFS)) * 100.0
 
     @property
-    def input_device(self) -> list[dict[str, Any]]:
+    def input_device(self) -> dict[str, Any]:
         return sd.query_devices(self._stream.device)
 
     def start_recording(self):
