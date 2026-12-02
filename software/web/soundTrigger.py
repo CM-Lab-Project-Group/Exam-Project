@@ -15,7 +15,7 @@ class SoundTrigger:
 
     @property
     def active(self) -> bool:
-        """True while the trigger is recording because it heard sound."""
+        """True while a recording started by the trigger is running."""
         return self._active
 
     def set_threshold(self, value: int) -> None:
@@ -33,13 +33,23 @@ class SoundTrigger:
     def _check(self) -> None:
         now = time.monotonic()
 
+        # our recording was stopped with the button: forget it
+        if self._active and not self._camera.is_recording:
+            self._active = False
+
         if self._audio.volume_percent >= self.threshold:
             self._last_sound_s = now
-            self._active = True
-            self._camera.start_camera()      # does nothing if already on
-            self._camera.start_recording()   # does nothing if already recording
+            self._start_recording()
             return
 
-        if now - self._last_sound_s >= QUIET_SECONDS:
+        # only stop recordings the trigger started, never ones started with the button
+        if self._active and now - self._last_sound_s >= QUIET_SECONDS:
             self._active = False
-            self._camera.stop_recording()    # does nothing if not recording
+            self._camera.stop_recording()
+
+    def _start_recording(self) -> None:
+        if self._camera.is_recording:
+            return  # already recording (ours, or started with the button)
+        self._camera.start_camera()
+        self._camera.start_recording()
+        self._active = True
