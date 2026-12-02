@@ -1,13 +1,19 @@
-from networking import register_handler
+import link
+from networking import register_handler, Chain
+from protocol_constants import PacketType, Severity, next_id
 
 
-async def __handle_heartbeat_requrest(data: dict) -> dict:
-    print("{ \"msg\": \"hearbeat\" }")
-    return {
-        "packet_type": "ack",
-        "packet_id": data.get("packet_id", -1)
-    }
+def _answer_heartbeat(ctx):
+    
+    ctx.send({
+        "packet_type": PacketType.HEARTBEAT_RESPONSE,
+        "packet_id": next_id(ctx.packet["packet_id"]),
+        "severity": link.severity,
+    })
+    if link.severity >= Severity.EMERGENCY:
+        link.enter_emergency("Severity 100 reported")
+    return Chain.ABORT
 
 
-def register_hearbeat():
-    register_handler("heartbeat", __handle_heartbeat_requrest)
+def register_heartbeat():
+    register_handler(PacketType.HEARTBEAT, _answer_heartbeat)
