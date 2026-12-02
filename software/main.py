@@ -10,7 +10,7 @@ import urllib.request
 
 import constants as const
 from packet_handlers import ack_handler, error_handler
-from serial_networking import register_handler, run_serial_forever, write_serial
+from serial_networking import register_handler, run_serial_forever, write_serial, send_decibels
 
 WEB_APP_URL = "http://127.0.0.1:8080"
 SERIAL_URL = "rfc2217://localhost:4000"
@@ -80,6 +80,9 @@ def forward_status_to_esp() -> None:
                 "event_type": const.EventType.RECORDING,
                 "state": int(const.State.ON if recording else const.State.OFF),
             })
+
+        volume_percent = status.get("volume", 0)        # 0-100, as on the web page
+        send_decibels(volume_percent * 0.6 - 60)        # -> dBFS: 0 % = -60, 100 % = 0
 
         time.sleep(STATUS_POLL_SECONDS)
 
