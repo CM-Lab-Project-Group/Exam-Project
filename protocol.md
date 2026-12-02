@@ -44,7 +44,7 @@ Every packet is a JSON object with the following keys.
 | `event_type` | numeric | Only in `EVENT` packets (see section 4.1) |
 | `state` | numeric, 0 or 1 | Only in `EVENT` packets. `0` = off, `1` = on |
 | `decibles` | numeric | Only in `DECIBLES_UPDATE`. Sound level in dB |
-| `sound_tresh` | numeric, 0-1 | Only in `SOUND_THRESHOLD_UPDATE`. How sensitive the microphone is to sound |
+| `sound_tresh` | numeric, 0-100 | Only in `SOUND_THRESHOLD_UPDATE`. olume needed to start recording, set by the ESP's knob/WebUI (same 0-100 scale as the volume) |
 | `severity` | numeric, 0-100 | Only in `HEARTBEAT_RESPONSE`. See section 4.3 |
 | `error_code` | numeric | Only in `ERROR`. See section 8 |
 | `message` | string | Optional, only in `ERROR`. Human readable text for logs |
@@ -120,7 +120,7 @@ Rules:
 **`SOUND_THRESHOLD_UPDATE` (5)** sets how sensitive the microphone is.
 
 ```json
-{"packet_type": 5, "packet_id": 42, "sound_tresh": 0.35}
+{"packet_type": 5, "packet_id": 42, "sound_tresh": 35}
 ```
 
 **`EVENT` (6)** reports that the camera or the recording switched on or off.
@@ -175,7 +175,7 @@ The PC and the ESP each have their own sequence of ids for the packets **they se
 Sequence example:
 
 ```
-PC  -> ESP : {"packet_type": 5, "packet_id": 42, "sound_tresh": 0.35}
+PC  -> ESP : {"packet_type": 5, "packet_id": 42, "sound_tresh": 35}
 ESP -> PC  : {"packet_type": 0, "packet_id": 43}
 PC  -> ESP : {"packet_type": 4, "packet_id": 43}      <- next packet reuses the ACK's id
 ESP -> PC  : {"packet_type": 0, "packet_id": 44}
@@ -381,7 +381,7 @@ ESP -> PC  : {"packet_type": 0, "packet_id": 42}                       (ACK lost
 PC  -> ESP : {"packet_type": 4, "packet_id": 41}                       (retry)
              ESP expected 42 but sees 41: duplicate, camera is NOT triggered twice
 ESP -> PC  : {"packet_type": 0, "packet_id": 42}                       (ACK sent again)
-PC  -> ESP : {"packet_type": 5, "packet_id": 42, "sound_tresh": 0.5}   (next packet reuses 42)
+PC  -> ESP : {"packet_type": 5, "packet_id": 42, "sound_tresh": 50}   (next packet reuses 42)
 ```
 
 **Invalid input**
@@ -409,7 +409,7 @@ ESP -> PC  : {"packet_type": 7, "error_code": 5, "message": "Locked"}
              (user reconnects the PC)
 PC  -> ESP : {"packet_type": 8, "packet_id": 0}
 ESP -> PC  : {"packet_type": 0, "packet_id": 1}
-PC  -> ESP : {"packet_type": 5, "packet_id": 1, "sound_tresh": 0.35}   (settings resent)
+PC  -> ESP : {"packet_type": 5, "packet_id": 1, "sound_tresh": 35}   (settings resent)
 ```
 
 **Emergency**

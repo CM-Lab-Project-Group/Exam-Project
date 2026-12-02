@@ -116,7 +116,7 @@ def _receive(line, s):
                 _emit_error(s, ErrorCode.MISSING_KEY, key)
             return
     ranges = {"severity": (0, 100), "event_type": (0, 1), "state": (0, 1),
-             "sound_tresh": (0, 1), "error_code": (0, 6)}
+             "sound_tresh": (0, 100), "error_code": (0, 6)}
     for key, (low, high) in ranges.items():
         if key in packet:
             value = packet[key]
@@ -258,8 +258,7 @@ def poll_serial(serial_url="rfc2217://localhost:4000"):
 
 
 def run_serial_forever(serial_url="rfc2217://localhost:4000"):
-    """Keep one serial connection open: read packets, send queued ones, send heartbeats.
-    Blocks forever, so run it in its own thread. Reconnects if the connection drops."""
+    """"Keep the connection to the EPS open and handle packets. Runs forever."""
     while True:
         try:
             with serial.serial_for_url(serial_url, timeout=0.05) as s:
@@ -275,5 +274,5 @@ def run_serial_forever(serial_url="rfc2217://localhost:4000"):
 
 
 async def run_serial(serial_url="rfc2217://localhost:4000"):
-    """Async wrapper so asyncio code can `await run_serial()`."""
+    """Async version of run_serial_forever(), so it doesn't block"""
     await asyncio.to_thread(run_serial_forever, serial_url)
