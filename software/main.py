@@ -3,15 +3,18 @@
 # Start app.py first, then the Wokwi simulator, then this file.
 
 import json
+import threading
+import time
 import urllib.error
 import urllib.request
 
 import constants as const
 from packet_handlers import ack_handler, error_handler
-from serial_networking import register_handler, run_serial_forever
+from serial_networking import register_handler, run_serial_forever, write_serial
 
 WEB_APP_URL = "http://127.0.0.1:8080"
 SERIAL_URL = "rfc2217://localhost:4000"
+STATUS_POLL_SECONDS = 0.2   # how often the web app's status is checked
 
 
 # ---------- talking to the web app ----------
@@ -57,6 +60,30 @@ def on_trigger_camera(packet: dict) -> None:
     http_post("/api/record/start")
 
 
+# ---------- web app -> ESP ----------
+
+def forward_status_to_esp() -> None:
+    """Watch the web app and tell the ESP whenever recording starts or stops."""
+    last_recording = None
+    while True:
+        status = http_get_status()
+        if status is None:
+            time.sleep(1)   # web app not running (yet)
+            continue
+
+        recording = bool(status.get("recording"))
+        if recording != last_recording:
+            last_recording = recording
+            print("Sending recording state to ESP:", recording) # for quick debug
+            write_serial({
+                "packet_type": const.PacketType.EVENT,
+                "event_type": const.EventType.RECORDING,
+                "state": int(const.State.ON if recording else const.State.OFF),
+            })
+
+        time.sleep(STATUS_POLL_SECONDS)
+
+
 # ---------- start ----------
 
 def main() -> None:
@@ -65,6 +92,7 @@ def main() -> None:
     register_handler(const.PacketType.SOUND_THRESHOLD_UPDATE, on_threshold_update)
     register_handler(const.PacketType.TRIGGER_CAMERA, on_trigger_camera)
 
+    threading.Thread(target=forward_status_to_esp, daemon=True).start()
     run_serial_forever(SERIAL_URL)   # runs forever: reads/sends packets and heartbeats
 
 
