@@ -1,38 +1,430 @@
-body {
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-    max-width: 900px;
-    margin: 2rem auto;
-    padding: 0 1rem;
-    color: #111;
+:root {
+    --bg: #E6EBEF;
+    --panel: #FFFFFF;
+    --ink: #1E2B36;
+    --muted: #5B6A77;
+    --line: #C9D2DA;
+    --signal: #2E6BD8;
+    --rec: #D3203A;
+
+    --radius-lg: 14px;
+    --radius-sm: 8px;
+    --font: "Atkinson Hyperlegible";
 }
 
-.grid {
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0;
+    line-height: 1.2;
+}
+
+h2 {
+    font-size: 1.05rem;
+}
+
+h3 {
+    font-size: 0.95rem;
+    color: var(--muted);
+    font-weight: 400;
+}
+
+/* ---------- Top bar ---------- */
+
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.5rem 1.5rem 1rem;
+}
+
+.topbar h1 {
+    font-size: 1.6rem;
+    letter-spacing: -0.01em;
+}
+
+.status-pill {
+    margin: 0;
+    padding: 0.4rem 0.9rem 0.4rem 0.75rem;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+}
+
+.status-pill::before {
+    content: "";
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    background: var(--muted);
+}
+
+.status-pill[data-state="recording"] {
+    background: var(--rec);
+    border-color: var(--rec);
+    color: #fff;
+}
+
+.status-pill[data-state="recording"]::before {
+    background: #fff;
+    animation: blink 1s steps(2, start) infinite;
+}
+
+/* ---------- Layout ---------- */
+
+.layout {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    grid-template-areas:
+        "live controls"
+        "playback playback";
+    gap: 1.25rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1.5rem 2rem;
+}
+
+.live {
+    grid-area: live;
+    display: grid;
+    gap: 1.25rem;
+}
+
+.controls {
+    grid-area: controls;
+}
+
+.playback {
+    grid-area: playback;
+}
+
+.controls,
+.playback,
+.sound {
+    background: var(--panel);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+}
+
+/* ---------- Live feed ---------- */
+
+.video-wrapper {
+    position: relative;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--ink);
+    outline: 4px solid transparent;
+    outline-offset: -4px;
+}
+
+.video-wrapper img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+}
+
+.rec-badge {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: var(--radius-sm);
+    background: var(--rec);
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    display: none;
+}
+
+/* set by script.js */
+body.is-recording .video-wrapper {
+    outline-color: var(--rec);
+}
+
+body.is-recording .rec-badge {
+    display: block;
+}
+
+/* ---------- Sound meter + threshold ---------- */
+
+.sound-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.75rem;
+}
+
+.sound-head p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.sound-head strong {
+    color: var(--ink);
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.sound-head .divider {
+    margin: 0 0.4rem;
+    color: var(--line);
+}
+
+#threshold-value {
+    color: var(--rec);
+}
+
+/* the volume bar: drawn from --volume (set by script.js) so it looks the same in every browser */
+.meter-track {
+    --volume: 0;
+    position: relative;
+    height: 2.75rem;
+    background: #DCE3E9;
+    border-radius: var(--radius-sm);
+}
+
+.meter-track::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--volume) * 1%);
+    background: var(--signal);
+    border-radius: var(--radius-sm);
+    transition: width 0.1s linear;
+}
+
+/* the real <meter> stays for screen readers, but is invisible */
+#volume-meter {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* the threshold slider sits on top of the bar: only its handle is visible */
+#threshold-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: transparent;
+    cursor: ew-resize;
+}
+
+#threshold-slider::-webkit-slider-runnable-track {
+    height: 100%;
+    background: transparent;
+}
+
+#threshold-slider::-moz-range-track {
+    height: 100%;
+    background: transparent;
+}
+
+#threshold-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 6px;
+    height: calc(100% + 12px);
+    margin-top: -6px;
+    border-radius: 3px;
+    background: var(--rec);
+    box-shadow: 0 0 0 3px var(--panel);
+}
+
+#threshold-slider::-moz-range-thumb {
+    width: 6px;
+    height: calc(100% + 12px);
+    border: none;
+    border-radius: 3px;
+    background: var(--rec);
+    box-shadow: 0 0 0 3px var(--panel);
+}
+
+#threshold-slider:focus-visible {
+    outline: 3px solid var(--signal);
+    outline-offset: 4px;
+    border-radius: var(--radius-sm);
+}
+
+.hint {
+    margin: 0.75rem 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+/* ---------- Controls ---------- */
+
+.controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    align-self: start;
+}
+
+.controls h2:not(:first-child) {
     margin-top: 1rem;
 }
 
-video {
+button {
+    font: inherit;
+    font-weight: 700;
+    padding: 0.7rem 1rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: #fff;
+    cursor: pointer;
+    text-align: left;
+}
+
+button:hover {
+    background: #2E3F4E;
+}
+
+button:focus-visible {
+    outline: 3px solid var(--signal);
+    outline-offset: 2px;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: progress;
+}
+
+/* active state is set by script.js via data-active="1" */
+#record-button[data-active="1"] {
+    background: var(--rec);
+    border-color: var(--rec);
+}
+
+#camera-button[data-active="1"],
+button.secondary {
+    background: var(--panel);
+    color: var(--ink);
+    border-color: var(--line);
+}
+
+#camera-button[data-active="1"]:hover,
+button.secondary:hover {
+    background: var(--bg);
+}
+
+/* ---------- Recordings ---------- */
+
+.playback-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1.25rem;
+    margin-top: 1rem;
+}
+
+.playback video {
     width: 100%;
-    background-color: #000;
-    border-radius: 8px;
-    aspect-ratio: 16/9;
+    aspect-ratio: 16 / 9;
+    background: var(--ink);
+    border-radius: var(--radius-sm);
+}
 
-    border-width: 5px;
-    border-style: solid;
-    border-color: #aaa;
+.lists h3:not(:first-child) {
+    margin-top: 1rem;
+}
 
-    &.on {
-        border-color: red;
+.lists ul {
+    list-style: none;
+    margin: 0.4rem 0 0;
+    padding: 0;
+    max-height: 12rem;
+    overflow-y: auto;
+}
+
+.lists ul:empty::before {
+    content: attr(data-empty);
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.lists li button {
+    width: 100%;
+    padding: 0.45rem 0.6rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+.lists li button:hover {
+    background: var(--bg);
+}
+
+.lists audio {
+    width: 100%;
+    margin-top: 0.75rem;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 800px) {
+    .topbar h1 {
+        font-size: 1.3rem;
+    }
+
+    .layout {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "live"
+            "controls"
+            "playback";
+    }
+
+    .playback-grid {
+        grid-template-columns: 1fr;
     }
 }
 
-img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16/9;
-    object-fit: contain;
-    background-color: #999;
-    border: 5px solid #000;
+@keyframes blink {
+    to {
+        visibility: hidden;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .status-pill[data-state="recording"]::before {
+        animation: none;
+    }
+
+    .meter-track::before {
+        transition: none;
+    }
 }

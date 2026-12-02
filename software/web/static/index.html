@@ -4,41 +4,67 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard</title>
+    <title>Sound camera</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/style.css">
     <script src="/static/script.js" defer></script>
 </head>
 
 <body>
-    <main>
-        <div id="recording-box">
-            <h2>Live Feeed</h2>
+    <header class="topbar">
+        <h1>Sound camera</h1>
+        <p id="status-pill" class="status-pill" data-state="idle">Listening for sound</p>
+    </header>
+
+    <main class="layout">
+        <section class="live" aria-label="Live feed">
             <div class="video-wrapper">
-                <img id="cameraPlayback" alt="Live server camera feed" />
-                <meter id="volume-meter" min="0" max="100" value="0"></meter>
+                <img id="cameraPlayback" alt="Live camera feed" />
+                <span class="rec-badge" aria-hidden="true">REC</span>
             </div>
-            <div class="controls">
-                <button id="camera-button" type="button">Start Camera</button>
-                <button id="record-button" type="button">Start Recording</button>
+
+            <div class="sound">
+                <div class="sound-head">
+                    <h2>Sound level</h2>
+                    <p>
+                        Now <strong id="volume-value">0</strong>
+                        <span class="divider" aria-hidden="true">/</span>
+                        Records above <strong id="threshold-value">40</strong>
+                    </p>
+                </div>
+                <div class="meter-track">
+                    <meter id="volume-meter" min="0" max="100" value="0"></meter>
+                    <input id="threshold-slider" type="range" min="0" max="100" value="40"
+                        aria-label="Recording threshold">
+                </div>
+                <p class="hint">Drag the red line to set how loud it has to get before recording starts.</p>
             </div>
-            <div class="sound-controls">
-                <p>Volume: <span id="volume-value">0</span></p>
-                <label>
-                    Threshold: <span id="threshold-value">40</span>
-                    <input id="threshold-slider" type="range" min="0" max="100" value="40">
-                </label>
+        </section>
+
+        <aside class="controls" aria-label="Controls">
+            <h2>Camera</h2>
+            <button id="camera-button" type="button">Start Camera</button>
+            <button id="record-button" type="button">Start Recording</button>
+
+            <h2>Audio</h2>
+            <button id="audio-save-button" type="button" class="secondary">Save last 2 seconds</button>
+        </aside>
+
+        <section class="playback" aria-label="Recordings">
+            <h2>Recordings</h2>
+            <div class="playback-grid">
+                <video id="recordedPlayback" controls playsinline></video>
+                <div class="lists">
+                    <h3>Videos</h3>
+                    <ul id="recordings-list" data-empty="No videos yet. Make some noise to start one."></ul>
+                    <h3>Audio clips</h3>
+                    <ul id="audio-list" data-empty="No audio clips saved yet."></ul>
+                    <audio id="audioPlayback" controls></audio>
+                </div>
             </div>
-            <div class="audio-controls">
-                <button id="audio-save-button" type="button">Save audio</button>
-            </div>
-        </div>
-        <div>
-            <h2>Playback</h2>
-            <video id="recordedPlayback" controls playsinline></video>
-            <audio id="audioPlayback"></audio>
-            <ul id="recordings-list"></ul>
-            <ul id="audio-list"></ul>
-        </div>
+        </section>
     </main>
 </body>
 

@@ -15,6 +15,7 @@ const recordBtn = document.getElementById("record-button");
 /** @type {HTMLButtonElement} */
 const audioSaveBtn = document.getElementById("audio-save-button");
 
+const statusPill = document.getElementById("status-pill");
 const volumeValue = document.getElementById("volume-value");
 const thresholdValue = document.getElementById("threshold-value");
 /** @type {HTMLInputElement} */
@@ -106,7 +107,7 @@ function setRecordingState(isRecording) {
     }
 }
 
-/** @param {{ camera_on: boolean, recording: boolean, volume: number, image_size: { width: number, height: number } }} state */
+/** @param {{ camera_on: boolean, recording: boolean, volume: number, threshold?: number, trigger_active?: boolean, image_size: { width: number, height: number } }} state */
 async function applyServerState(state) {
     const finishedRecording = lastKnownRecording && !state.recording;
     lastKnownRecording = state.recording;
@@ -115,6 +116,7 @@ async function applyServerState(state) {
     setRecordingState(state.recording);
     setVolume(state.volume);
     setThreshold(state.threshold);
+    setStatus(state);
 
     if (finishedRecording) {
         await refreshRecordings();
@@ -126,6 +128,7 @@ async function setVolume(volume) {
     if (!volumeMeter) return;
     if (volume === undefined) volume = 0;
     volumeMeter.value = Math.round(volume);
+    volumeMeter.parentElement.style.setProperty("--volume", Math.round(volume));
     volumeValue.textContent = Math.round(volume);
 }
 
@@ -136,6 +139,22 @@ function setThreshold(threshold) {
     if (threshold === undefined || isDraggingSlider) return;
     thresholdSlider.value = threshold;
     thresholdValue.textContent = threshold;
+}
+
+/** @param {{ recording: boolean, trigger_active?: boolean }} state */
+function setStatus(state) {
+    document.body.classList.toggle("is-recording", state.recording);
+
+    if (!state.recording) {
+        statusPill.dataset.state = "idle";
+        statusPill.textContent = "Listening for sound";
+    } else if (state.trigger_active) {
+        statusPill.dataset.state = "recording";
+        statusPill.textContent = "Recording: sound detected";
+    } else {
+        statusPill.dataset.state = "recording";
+        statusPill.textContent = "Recording";
+    }
 }
 
 async function sendThreshold() {
@@ -174,7 +193,7 @@ function populateRecordingsList(ulElem, filenames) {
         const li = document.createElement("li");
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.textContent = `> ${filename}`
+        btn.textContent = filename
         btn.dataset.filename = `${filename}`
         const btnNode = li.appendChild(btn);
         btns.push(btnNode);
@@ -244,19 +263,23 @@ async function saveAudio() {
 
 function renderTestImage() {
     const canvas = document.createElement("canvas");
-    canvas.width = feedImage.width
-    canvas.height = feedImage.height
+    canvas.width = 1280;
+    canvas.height = 720;
 
     const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#1E2B36";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillStyle = "red";
-    ctx.fillRect(0, 0, canvas.width / 2, canvas.height / 2);
-    ctx.fillStyle = "blue";
-    ctx.fillRect(canvas.width / 2, canvas.height / 2, canvas.width, canvas.height);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.textAlign = "center";
+    ctx.font = "bold 44px system-ui, sans-serif";
+    ctx.fillText("Camera is off", canvas.width / 2, canvas.height / 2 - 10);
 
-    const url = canvas.toDataURL();
-    console.log(url);
-    feedImage.src = url;
+    ctx.fillStyle = "#9AA8B4";
+    ctx.font = "30px system-ui, sans-serif";
+    ctx.fillText("Make a sound, or press Start Camera to turn it on.", canvas.width / 2, canvas.height / 2 + 45);
+
+    feedImage.src = canvas.toDataURL();
 }
 
 async function main() {
