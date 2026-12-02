@@ -1,15 +1,29 @@
 import asyncio
 import networking
+import protocol_handlers
 import heartbeat
+import link
+import buzzer
+import camera_indicator
 
 
 async def main():
     print("Listening")
 
-    heartbeat.register_hearbeat() # registeres the heartbeat handler to be used by networking. Does not block further execution
+    # Outputs. They are switched off in lockdown/emergency and back on after a RESET.
+    buzzer.setup()
+    camera_indicator.setup()
+    link.on_safe_state(buzzer.stop)
+    link.on_safe_state(camera_indicator.stop)
+    link.on_resume(buzzer.setup)
+    link.on_resume(camera_indicator.setup)
 
+    # Handlers only get registered here. Nothing runs until a packet arrives.
+    protocol_handlers.register_protocol_handlers()
+    heartbeat.register_heartbeat()
 
-    asyncio.create_task(networking.listenForIncomingPackets()) # starts coroutine that listens for incoming network messages
+    asyncio.create_task(networking.listenForIncomingPackets())  # reads lines and routes them
+    asyncio.create_task(link.run())                             # timers: retries, lockdown, emergency
 
     while True:
         await asyncio.sleep(5)
