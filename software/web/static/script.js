@@ -277,7 +277,7 @@ function renderTestImage() {
 
     ctx.fillStyle = "#9AA8B4";
     ctx.font = "30px system-ui, sans-serif";
-    ctx.fillText("It switches on by itself when it hears sound.", canvas.width / 2, canvas.height / 2 + 45);
+    ctx.fillText("Make a sound, or press Start Camera to turn it on.", canvas.width / 2, canvas.height / 2 + 45);
 
     feedImage.src = canvas.toDataURL();
 }
