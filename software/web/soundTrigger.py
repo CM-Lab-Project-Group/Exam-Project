@@ -2,7 +2,7 @@ import threading
 import time
 
 DEFAULT_THRESHOLD = 40  # volume (0-100) that counts as "sound"
-QUIET_SECONDS = 3.0     # stop recording after this long without sound
+QUIET_SECONDS = 5.0     # stop recording after this long without sound
 
 
 class SoundTrigger:
