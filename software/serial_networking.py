@@ -20,6 +20,7 @@ class Timing:
 Handler = Callable[[dict[str, Any]], None]
 _handlers: dict[Any, Handler] = {}
 _queue = deque()
+_unreliable = deque()   # id-less packets (DECIBLES_UPDATE): sent once, never retried
 _lock = threading.Lock()
 _next_id = 0
 _pending = None
@@ -189,6 +190,8 @@ def _pump(s):
     global _next_id, _pending, _pending_sent_at, _pending_retries, _last_heartbeat, _missed_heartbeats, _lockdown
     now = time.monotonic()
     if _emergency or _lockdown: return
+    while _unreliable:
+        _send(s, _unreliable.popleft())
     if _pending:
         if now - _pending_sent_at >= Timing.ACK_TIMEOUT_S:
             if _pending_retries < Timing.MAX_RETRIES:
@@ -227,6 +230,11 @@ def _pump(s):
         _pending_sent_at = now
         _pending_retries = 0
         _last_heartbeat = now
+
+
+def send_decibels(value):
+    """Send the current sound level (DECIBLES_UPDATE). no id, no ACK, no retry."""
+    _unreliable.append({"packet_type": PacketType.DECIBLES_UPDATE, "decibles": round(value)})
 
 
 def reconnect(s=None):
