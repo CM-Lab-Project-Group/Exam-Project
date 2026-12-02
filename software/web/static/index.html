@@ -15,11 +15,18 @@
             <h2>Live Feeed</h2>
             <div class="video-wrapper">
                 <img id="cameraPlayback" alt="Live server camera feed" />
-                <meter id="volume-meter" min="0" max="100" value="0">
+                <meter id="volume-meter" min="0" max="100" value="0"></meter>
             </div>
             <div class="controls">
                 <button id="camera-button" type="button">Start Camera</button>
                 <button id="record-button" type="button">Start Recording</button>
+            </div>
+            <div class="sound-controls">
+                <p>Volume: <span id="volume-value">0</span></p>
+                <label>
+                    Threshold: <span id="threshold-value">40</span>
+                    <input id="threshold-slider" type="range" min="0" max="100" value="40">
+                </label>
             </div>
             <div class="audio-controls">
                 <button id="audio-save-button" type="button">Save audio</button>

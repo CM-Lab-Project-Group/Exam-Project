@@ -150,8 +150,8 @@ class ServerCamera:
 
         timestamp = int(time.time() * 1000)
         candidates = [
-            (f"rec_${timestamp}.mp4", cv2.VideoWriter.fourcc(*"avc1")),
-            (f"rec_${timestamp}.webm", cv2.VideoWriter.fourcc(*"VP80")),
+            (f"rec_{timestamp}.mp4", cv2.VideoWriter.fourcc(*"avc1")),
+            (f"rec_{timestamp}.webm", cv2.VideoWriter.fourcc(*"VP80")),
         ]
 
         writer = None

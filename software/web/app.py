@@ -10,6 +10,7 @@ from werkzeug.utils import secure_filename
 import websockets.asyncio.server as async_wss
 
 from videoStreaming import ServerCamera, RECORDINGS_DIR
+from soundTrigger import SoundTrigger
 
 def megabytes_to_bytes(megabytes: int):
     return megabytes * 1024 * 1024
@@ -27,6 +28,7 @@ active_recordings = {}
 
 camera = ServerCamera(0, target_fps=30.0)
 audio = AudioReader(2)
+trigger = SoundTrigger(camera, audio)
 
 
 async def ws_handler(websocket: async_wss.ServerConnection):
@@ -41,12 +43,14 @@ async def ws_handler(websocket: async_wss.ServerConnection):
 
 def assemble_status_dict() -> dict:
     camera_status = camera.status()
-    device = audio.input_device[0]
+    device = audio.input_device
     return {
         "volume": audio.volume_percent,
         "device": device["name"],
         "camera_on": camera_status.camera_on,
         "recording": camera_status.recording,
+        "threshold": trigger.threshold,
+        "trigger_active": trigger.active,
         "image_size": {
             "width": camera_status.image_size[0],
             "height": camera_status.image_size[1]
@@ -116,6 +120,15 @@ def api_stop_recording():
     finished = camera.stop_recording()
     return jsonify({**camera.status().__dict__, "saved_file": finished}), 200
 
+@app.post("/api/threshold")
+def api_threshold():
+    data = request.get_json(silent=True) or {}
+    value = data.get("threshold")
+    if not isinstance(value, int):
+        return jsonify({"error": "threshold must be a whole number 0-100"}), 400
+    trigger.set_threshold(value)
+    return jsonify({"threshold": trigger.threshold}), 200
+
 @app.get("/video_feed")
 def video_feed():
     if not camera.is_running:
@@ -138,7 +151,7 @@ def get_recording_filenames(iterator: Iterator[Path]) -> list[str]:
 @app.get("/api/recordings")
 def get_recordings():
     data = {
-        "video": get_recording_filenames(RECORDINGS_DIR.glob("*.webm")),
+        "video": get_recording_filenames(f for f in RECORDINGS_DIR.iterdir() if f.suffix in (".webm", ".mp4")),
         "audio": get_recording_filenames(AUDIO_RECORDINGS_DIR.glob("*.wav")),
     }
     return jsonify(data)
@@ -152,7 +165,7 @@ def stream_video(filename):
 
     return send_file(
         str(file_path.absolute()),
-        mimetype="video/webm",
+        mimetype="video/mp4" if file_path.suffix == ".mp4" else "video/webm",
         conditional=True,
     )
 
@@ -175,6 +188,7 @@ def serve_static_file(path):
 
 if __name__ == "__main__":
     audio.start_recording()
+    trigger.start()
 
     if not app.debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
         start_ws_background_thread()

@@ -15,6 +15,11 @@ const recordBtn = document.getElementById("record-button");
 /** @type {HTMLButtonElement} */
 const audioSaveBtn = document.getElementById("audio-save-button");
 
+const volumeValue = document.getElementById("volume-value");
+const thresholdValue = document.getElementById("threshold-value");
+/** @type {HTMLInputElement} */
+const thresholdSlider = document.getElementById("threshold-slider");
+
 /** @type {HTMLUListElement} */
 const recordingsList = document.getElementById("recordings-list");
 /** @type {HTMLUListElement} */
@@ -109,6 +114,7 @@ async function applyServerState(state) {
     setCameraState(state.camera_on);
     setRecordingState(state.recording);
     setVolume(state.volume);
+    setThreshold(state.threshold);
 
     if (finishedRecording) {
         await refreshRecordings();
@@ -120,6 +126,24 @@ async function setVolume(volume) {
     if (!volumeMeter) return;
     if (volume === undefined) volume = 0;
     volumeMeter.value = Math.round(volume);
+    volumeValue.textContent = Math.round(volume);
+}
+
+let isDraggingSlider = false;
+
+/** @param {number | undefined} threshold */
+function setThreshold(threshold) {
+    if (threshold === undefined || isDraggingSlider) return;
+    thresholdSlider.value = threshold;
+    thresholdValue.textContent = threshold;
+}
+
+async function sendThreshold() {
+    await fetch("/api/threshold", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ threshold: Number(thresholdSlider.value) }),
+    });
 }
 
 async function syncStatus() {
@@ -239,6 +263,15 @@ async function main() {
     cameraBtn.addEventListener("click", onCameraToggleButton);
     recordBtn.addEventListener("click", onRecordToggleButton);
     audioSaveBtn.addEventListener("click", saveAudio);
+
+    thresholdSlider.addEventListener("input", () => {
+        isDraggingSlider = true;
+        thresholdValue.textContent = thresholdSlider.value;
+    });
+    thresholdSlider.addEventListener("change", async () => {
+        await sendThreshold();
+        isDraggingSlider = false;
+    });
 
     const res = await fetch("/api/status", { cache: "no-cache" });
     if (res.ok) {
