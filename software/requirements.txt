@@ -1,4 +1,4 @@
-pyserial
+pyserial-asyncio
 Flask
 flask-sock
 opencv-python-headless
