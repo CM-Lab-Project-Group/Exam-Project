@@ -45,7 +45,7 @@ ALLOWED = {
     "state": [State.OFF, State.ON],
     "error_code": [0, 1, 2, 3, 4, 5, 6],
     "severity": (0, 100),
-    "sound_tresh": (0, 1),
+    "sound_tresh": (0, 100),
 }
 
 _expected_id = None
