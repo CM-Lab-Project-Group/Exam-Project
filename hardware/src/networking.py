@@ -1,6 +1,6 @@
 """Packet router for the ESP.
 
-This file only moves packets around. It reads lines from the UART and runs
+This file only moves packets. 
 each one through a chain of handlers. Parsing, checking, ACKs, heartbeats and
 every feature are handlers that sign up with register_handler().
 
@@ -13,8 +13,8 @@ every feature are handlers that sign up with register_handler().
                run, or Chain.ABORT to stop the chain for this packet.
 
 Handlers for a specific packet_type are skipped until a packet has been
-parsed and its type matches. If a handler aborts or raises an exception, the
-rest of the chain does not run, so nothing after it (like the ACK) happens.
+parsed and its type matches. If a handler aborts/raises exceptions, the
+rest of the chain does not run, so nothing happens afterwards.
 """
 import json
 import sys
@@ -46,9 +46,9 @@ class Priority:
 
 def now_ms():
     try:
-        return time.ticks_ms()               # MicroPython
+        return time.ticks_ms()              
     except AttributeError:
-        return int(time.monotonic() * 1000)  # normal Python
+        return int(time.monotonic() * 1000)  
 
 
 def ms_since(start_ms):
@@ -164,7 +164,7 @@ async def listenForIncomingPackets():
         while poller.poll(0):
             char = sys.stdin.read(1)
             if not char:
-                send_error(ErrorCode.INVALID_JSON, "Input closed")   # protocol.md 8.2
+                send_error(ErrorCode.INVALID_JSON, "Input closed")   
                 return
             if char == "\n":
                 await handle_line(line)
