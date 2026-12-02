@@ -38,8 +38,6 @@ async def main():
 
     asyncio.create_task(networking.listenForIncomingPackets())  # reads lines and routes them
     asyncio.create_task(link.run())                             # timers: retries, lockdown, emergency
-    asyncio.create_task(networking.listenForIncomingPackets())  # reads lines and routes them
-    asyncio.create_task(link.run())                             # timers: retries, lockdown, emergency
     asyncio.create_task(hardware_loop())                        # button, knob, buzzer
 
     while True:
