@@ -45,10 +45,8 @@ class Priority:
 # --- time ------------------------------------------------------------------
 
 def now_ms():
-    try:
-        return time.ticks_ms()              
-    except AttributeError:
-        return int(time.monotonic() * 1000)  
+    return time.ticks_ms()              
+
 
 
 def ms_since(start_ms):
@@ -95,8 +93,8 @@ class Context:
 
     def __init__(self, line):
         self.line = line         
-        self.packet = None        
-        self.aborted_by = None    
+        self.packet: dict | None = None
+        self.aborted_by = None
 
     def send(self, packet):
         send_packet(packet)
@@ -107,8 +105,9 @@ class Context:
     def send_ack(self, packet_id):
         send_packet({"packet_type": PacketType.ACK, "packet_id": packet_id})
 
+_handlers = []
 
-_handlers = []     
+_GEN_FUNC_TYPE = type(lambda: (yield))
 
 
 def register_handler(packet_type, handler, priority=Priority.NORMAL):
@@ -135,10 +134,9 @@ async def route(ctx):
             continue
         try:
             result = handler(ctx)
-            if hasattr(result, "send"):
-                result = await result
+            if result is None:
+                continue
         except Exception as error:
-            print("Handler", getattr(handler, "__name__", "?"), "failed:", error)
             ctx.aborted_by = handler
             return False
         if result == Chain.ABORT:

@@ -5,6 +5,8 @@ import heartbeat
 import link
 import buzzer
 import camera_indicator
+import network_handlers
+from src.hardware_polling import poll_hardware
 
 
 async def main():
@@ -20,12 +22,13 @@ async def main():
 
     # Handlers only get registered here. Nothing runs until a packet arrives.
     protocol_handlers.register_protocol_handlers()
-    heartbeat.register_heartbeat()
+    network_handlers.register_handlers()
 
     asyncio.create_task(networking.listenForIncomingPackets())  # reads lines and routes them
     asyncio.create_task(link.run())                             # timers: retries, lockdown, emergency
 
     while True:
+        poll_hardware()
         await asyncio.sleep(5)
 
 asyncio.run(main())

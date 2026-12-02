@@ -45,7 +45,7 @@ ALLOWED = {
     "state": [State.OFF, State.ON],
     "error_code": [0, 1, 2, 3, 4, 5, 6],
     "severity": (0, 100),
-    "sound_tresh": (0, 1),
+    "sound_tresh": (0, 100),
 }
 
 _expected_id = None
@@ -56,7 +56,7 @@ def _is_number(value):
 def _is_whole_number(value):
     return isinstance(value, int) and not isinstance(value, bool)
 
-def ignore_in_emergency(ctx):
+def ignore_in_emergency(ctx) -> int | None:
     if link.state == LinkState.EMERGENCY:
         return Chain.ABORT
 
