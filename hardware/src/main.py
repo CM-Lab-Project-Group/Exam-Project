@@ -5,8 +5,10 @@ import heartbeat
 import link
 import buzzer
 import camera_indicator
+import button
+import sensitivity
 import network_handlers
-from src.hardware_polling import poll_hardware
+from hardware_polling import poll_hardware
 
 
 async def main():
@@ -15,6 +17,8 @@ async def main():
     # Outputs. They are switched off in lockdown/emergency and back on after a RESET.
     buzzer.setup()
     camera_indicator.setup()
+    button.setup()
+    sensitivity.setup()
     link.on_safe_state(buzzer.stop)
     link.on_safe_state(camera_indicator.stop)
     link.on_resume(buzzer.setup)
