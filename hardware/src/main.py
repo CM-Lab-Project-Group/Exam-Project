@@ -11,6 +11,14 @@ import network_handlers
 from hardware_polling import poll_hardware
 
 
+async def hardware_loop():
+    """Check the button and knob often, and keep the buzzer updated."""
+    while True:
+        poll_hardware()
+        buzzer.update()
+        await asyncio.sleep_ms(10)
+
+
 async def main():
     print("Listening")
 
@@ -30,9 +38,11 @@ async def main():
 
     asyncio.create_task(networking.listenForIncomingPackets())  # reads lines and routes them
     asyncio.create_task(link.run())                             # timers: retries, lockdown, emergency
+    asyncio.create_task(networking.listenForIncomingPackets())  # reads lines and routes them
+    asyncio.create_task(link.run())                             # timers: retries, lockdown, emergency
+    asyncio.create_task(hardware_loop())                        # button, knob, buzzer
 
     while True:
-        poll_hardware()
         await asyncio.sleep(5)
 
 asyncio.run(main())
