@@ -17,9 +17,18 @@ def send_sensitivity_packet():
     link.send_sound_threshold(value)
 
 
+_pending_threshold = None  # newest knob value that hasn't been sent yet
+
+
 def poll_hardware():
+    global _pending_threshold
+
     if button.was_pressed():
         send_button_packet()
 
     if sensitivity.has_changed():
-        send_sensitivity_packet()
+        _pending_threshold = sensitivity.read()   # remember only the newest value
+
+    if _pending_threshold is not None and not link.is_busy():
+        link.send_sound_threshold(_pending_threshold)
+        _pending_threshold = None
