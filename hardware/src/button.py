@@ -19,6 +19,7 @@ def setup():
     _last_state = _button.value()
 
 def was_pressed():
+    if _button is None: return False
     ## True only at the exact moment the button goes down.
     global _last_state, _last_change_ms
     state = _button.value()
