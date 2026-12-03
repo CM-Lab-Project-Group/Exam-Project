@@ -79,9 +79,6 @@ def _receive(line, s):
         print("Invalid packet: expected JSON object")
         return
     ptype = packet.get("packet_type")
-    packet_type = PacketType(ptype)
-    if not isinstance(packet_type, PacketType):
-        return
     if ptype is None:
         print("Invalid packet: missing packet_type")
         _emit_error(s, ErrorCode.MISSING_KEY, "packet_type")
