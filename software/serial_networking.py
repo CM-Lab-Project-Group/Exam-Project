@@ -4,18 +4,8 @@ import time
 import threading
 from collections import deque
 from typing import Any, Callable
+from constants import PacketType, ErrorCode, Timing, name_of, next_id
 import serial
-
-class PacketType:
-    ACK=0; HEARTBEAT=1; HEARTBEAT_RESPONSE=2; DECIBLES_UPDATE=3
-    TRIGGER_CAMERA=4; SOUND_THRESHOLD_UPDATE=5; EVENT=6; ERROR=7; RESET=8
-class ErrorCode:
-    INVALID_JSON=0; NOT_AN_OBJECT=1; MISSING_KEY=2; INVALID_VALUE=3
-    UNKNOWN_PACKET_TYPE=4; LOCKDOWN=5; EMERGENCY=6
-class Timing:
-    HEARTBEAT_INTERVAL_S=5; ACK_TIMEOUT_S=.5; MAX_RETRIES=3
-    MISSED_HEARTBEATS_LIMIT=3; LOCKDOWN_TIMEOUT_S=15
-    ERROR_MIN_INTERVAL_S=1; PACKET_ID_MODULO=65536
 
 Handler = Callable[[dict[str, Any]], None]
 _handlers: dict[Any, Handler] = {}
@@ -33,14 +23,10 @@ _emergency = False
 _expected_esp_id = None
 
 
-def register_handler(packet_type, handler):
+def register_handler(packet_type: PacketType, handler):
     """Register a callback for an incoming numeric protocol packet type."""
     _handlers[packet_type] = handler
-    print(f"Registered handler for packet type: {packet_type}")
-
-
-def next_id(packet_id):
-    return (packet_id + 1) % Timing.PACKET_ID_MODULO
+    print(f"Registered handler for packet type: {name_of(PacketType, packet_type)}")
 
 
 def write_serial(payload: dict):
@@ -101,7 +87,7 @@ def _receive(line, s):
         print("Invalid packet_type value")
         _emit_error(s, ErrorCode.INVALID_VALUE, "packet_type must be numeric")
         return
-    required = {
+    required_keys = {
         PacketType.HEARTBEAT_RESPONSE: ("packet_id", "severity"),
         PacketType.SOUND_THRESHOLD_UPDATE: ("packet_id", "sound_tresh"),
         PacketType.EVENT: ("packet_id", "event_type", "state"),
@@ -109,7 +95,8 @@ def _receive(line, s):
         PacketType.TRIGGER_CAMERA: ("packet_id",),
         PacketType.HEARTBEAT: ("packet_id",),
         PacketType.RESET: ("packet_id",),
-    }.get(ptype, ("error_code",) if ptype == PacketType.ERROR else ())
+    }
+    required = required_keys.get(ptype, ("error_code",) if ptype == PacketType.ERROR else ())
     for key in required:
         if key not in packet:
             print("Invalid packet: missing", key)
@@ -193,7 +180,7 @@ def _pump(s):
     while _unreliable:
         _send(s, _unreliable.popleft())
     if _pending:
-        if now - _pending_sent_at >= Timing.ACK_TIMEOUT_S:
+        if (now - _pending_sent_at) * 1000 >= Timing.ACK_TIMEOUT_MS:
             if _pending_retries < Timing.MAX_RETRIES:
                 _send(s, _pending)
                 _pending_retries += 1
@@ -252,35 +239,25 @@ def reconnect(s=None):
         _queue.append({"packet_type": PacketType.RESET, "packet_id": 0})
     print("Reconnect requested; RESET queued")
 
-
-def poll_serial(serial_url="rfc2217://localhost:4000"):
-    """Poll UART; this is intentionally synchronous for executor/thread use."""
-    with serial.serial_for_url(serial_url, timeout=0.05) as s:
-        try:
+def run_serial(serial_url: str):
+    s = None
+    try:
+        s = serial.serial_for_url(serial_url, timeout=.05)
+        print("Connected to", serial_url)
+        while True:
             line = s.readline()
             if line:
                 _receive(line, s)
             _pump(s)
-        except serial.SerialException as exc:
-            print("Serial connection error:", exc)
-
+    except serial.SerialException as exc:
+        print("Serial connection error:", exc)
+        print("Retrying in 3 seconds")
+        time.sleep(3)
+    finally:
+        if s is not None and s.is_open:
+            s.close()
 
 def run_serial_forever(serial_url="rfc2217://localhost:4000"):
     """"Keep the connection to the EPS open and handle packets. Runs forever."""
     while True:
-        try:
-            with serial.serial_for_url(serial_url, timeout=0.05) as s:
-                print("Connected to", serial_url)
-                while True:
-                    line = s.readline()
-                    if line:
-                        _receive(line, s)
-                    _pump(s)
-        except serial.SerialException as exc:
-            print("Serial connection error:", exc, "- retrying in 2 s")
-            time.sleep(2)
-
-
-async def run_serial(serial_url="rfc2217://localhost:4000"):
-    """Async version of run_serial_forever(), so it doesn't block"""
-    await asyncio.to_thread(run_serial_forever, serial_url)
+        run_serial(serial_url)
