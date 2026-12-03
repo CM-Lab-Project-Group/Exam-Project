@@ -4,7 +4,7 @@ import time
 import threading
 from collections import deque
 from typing import Any, Callable
-from constants import PacketType, ErrorCode, Timing, name_of
+from constants import PacketType, ErrorCode, Timing, name_of, next_id
 import serial
 
 Handler = Callable[[dict[str, Any]], None]
@@ -27,10 +27,6 @@ def register_handler(packet_type: PacketType, handler):
     """Register a callback for an incoming numeric protocol packet type."""
     _handlers[packet_type] = handler
     print(f"Registered handler for packet type: {name_of(PacketType, packet_type)}")
-
-
-def next_id(packet_id):
-    return (packet_id + 1) % Timing.PACKET_ID_MODULO
 
 
 def write_serial(payload: dict):
@@ -245,21 +241,7 @@ def reconnect(s=None):
         _queue.append({"packet_type": PacketType.RESET, "packet_id": 0})
     print("Reconnect requested; RESET queued")
 
-
-def poll_serial(serial_url="rfc2217://localhost:4000"):
-    """Poll UART; this is intentionally synchronous for executor/thread use."""
-    with serial.serial_for_url(serial_url, timeout=0.05) as s:
-        try:
-            line = s.readline()
-            if line:
-                _receive(line, s)
-            _pump(s)
-        except serial.SerialException as exc:
-            print("Serial connection error:", exc)
-
-
-def run_serial_forever(serial_url="rfc2217://localhost:4000"):
-    """"Keep the connection to the EPS open and handle packets. Runs forever."""
+def run_serial(serial_url: str):
     try:
         with serial.serial_for_url(serial_url, timeout=0.05) as s:
             print("Connected to", serial_url)
@@ -269,10 +251,11 @@ def run_serial_forever(serial_url="rfc2217://localhost:4000"):
                     _receive(line, s)
                 _pump(s)
     except serial.SerialException as exc:
-        print("Serial connection error:", exc, "- retrying in 2 s")
-        time.sleep(2)
+        print("Serial connection error:", exc)
+        print("Retrying in 3 seconds")
+        time.sleep(3)
 
-
-async def run_serial(serial_url="rfc2217://localhost:4000"):
-    """Async version of run_serial_forever(), so it doesn't block"""
-    await asyncio.to_thread(run_serial_forever, serial_url)
+def run_serial_forever(serial_url="rfc2217://localhost:4000"):
+    """"Keep the connection to the EPS open and handle packets. Runs forever."""
+    while True:
+        run_serial(serial_url)
