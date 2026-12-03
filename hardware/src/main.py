@@ -1,7 +1,6 @@
 import asyncio
 import networking
 import protocol_handlers
-import heartbeat
 import link
 import buzzer
 import camera_indicator
