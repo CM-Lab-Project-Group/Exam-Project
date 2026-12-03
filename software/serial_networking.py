@@ -262,8 +262,8 @@ def run_serial_forever(serial_url="rfc2217://localhost:4000"):
     """"Keep the connection to the EPS open and handle packets. Runs forever."""
     try:
         with serial.serial_for_url(serial_url, timeout=0.05) as s:
+            print("Connected to", serial_url)
             while True:
-                print("Connected to", serial_url)
                 while True:
                     line = s.readline()
                     if line:
