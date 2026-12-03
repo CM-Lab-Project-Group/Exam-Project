@@ -4,7 +4,7 @@ import time
 import threading
 from collections import deque
 from typing import Any, Callable
-from constants import PacketType, ErrorCode, Timing
+from constants import PacketType, ErrorCode, Timing, name_of
 import serial
 
 Handler = Callable[[dict[str, Any]], None]
@@ -23,10 +23,10 @@ _emergency = False
 _expected_esp_id = None
 
 
-def register_handler(packet_type, handler):
+def register_handler(packet_type: PacketType, handler):
     """Register a callback for an incoming numeric protocol packet type."""
     _handlers[packet_type] = handler
-    print(f"Registered handler for packet type: {packet_type}")
+    print(f"Registered handler for packet type: {name_of(PacketType, packet_type)}")
 
 
 def next_id(packet_id):
@@ -264,11 +264,10 @@ def run_serial_forever(serial_url="rfc2217://localhost:4000"):
         with serial.serial_for_url(serial_url, timeout=0.05) as s:
             print("Connected to", serial_url)
             while True:
-                while True:
-                    line = s.readline()
-                    if line:
-                        _receive(line, s)
-                    _pump(s)
+                line = s.readline()
+                if line:
+                    _receive(line, s)
+                _pump(s)
     except serial.SerialException as exc:
         print("Serial connection error:", exc, "- retrying in 2 s")
         time.sleep(2)
