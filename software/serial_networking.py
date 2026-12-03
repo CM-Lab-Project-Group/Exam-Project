@@ -1,3 +1,4 @@
+import asyncio
 import json
 import time
 import threading
@@ -19,6 +20,7 @@ class Timing:
 Handler = Callable[[dict[str, Any]], None]
 _handlers: dict[Any, Handler] = {}
 _queue = deque()
+_unreliable = deque()   # id-less packets (DECIBLES_UPDATE): sent once, never retried
 _lock = threading.Lock()
 _next_id = 0
 _pending = None
@@ -115,7 +117,7 @@ def _receive(line, s):
                 _emit_error(s, ErrorCode.MISSING_KEY, key)
             return
     ranges = {"severity": (0, 100), "event_type": (0, 1), "state": (0, 1),
-             "sound_tresh": (0, 1), "error_code": (0, 6)}
+             "sound_tresh": (0, 100), "error_code": (0, 6)}
     for key, (low, high) in ranges.items():
         if key in packet:
             value = packet[key]
@@ -188,6 +190,8 @@ def _pump(s):
     global _next_id, _pending, _pending_sent_at, _pending_retries, _last_heartbeat, _missed_heartbeats, _lockdown
     now = time.monotonic()
     if _emergency or _lockdown: return
+    while _unreliable:
+        _send(s, _unreliable.popleft())
     if _pending:
         if now - _pending_sent_at >= Timing.ACK_TIMEOUT_S:
             if _pending_retries < Timing.MAX_RETRIES:
@@ -228,6 +232,11 @@ def _pump(s):
         _last_heartbeat = now
 
 
+def send_decibels(value):
+    """Send the current sound level (DECIBLES_UPDATE). no id, no ACK, no retry."""
+    _unreliable.append({"packet_type": PacketType.DECIBLES_UPDATE, "decibles": round(value)})
+
+
 def reconnect(s=None):
     """Clear PC-side lockdown state; queues a RESET if a serial connection is active."""
     global _lockdown, _emergency, _next_id, _pending, _expected_esp_id
@@ -254,3 +263,24 @@ def poll_serial(serial_url="rfc2217://localhost:4000"):
             _pump(s)
         except serial.SerialException as exc:
             print("Serial connection error:", exc)
+
+
+def run_serial_forever(serial_url="rfc2217://localhost:4000"):
+    """"Keep the connection to the EPS open and handle packets. Runs forever."""
+    while True:
+        try:
+            with serial.serial_for_url(serial_url, timeout=0.05) as s:
+                print("Connected to", serial_url)
+                while True:
+                    line = s.readline()
+                    if line:
+                        _receive(line, s)
+                    _pump(s)
+        except serial.SerialException as exc:
+            print("Serial connection error:", exc, "- retrying in 2 s")
+            time.sleep(2)
+
+
+async def run_serial(serial_url="rfc2217://localhost:4000"):
+    """Async version of run_serial_forever(), so it doesn't block"""
+    await asyncio.to_thread(run_serial_forever, serial_url)

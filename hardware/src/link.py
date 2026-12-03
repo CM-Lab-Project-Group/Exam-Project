@@ -73,6 +73,10 @@ def heard_from_pc():
     _last_heard_ms = networking.now_ms()
 
 
+def is_busy():
+    """True while a packet is waiting for its ACK or is queued."""
+    return _in_flight is not None or len(_queue) > 0
+
 # --- sending reliable packets ----------------------------------------------
 
 def send_reliable(packet):

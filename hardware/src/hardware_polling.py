@@ -1,31 +1,34 @@
-# This file creates a method to be called in a while loop.
-# Polls the state of the button and the sensitivity and triggers network requests when necessary
+# Polls the button and the sensitivity knob, and sends a packet to the PC when something changes.
+# poll_hardware() must be called often (every ~10 ms), see main.py.
 
 import button
 import sensitivity
-
-from networking import PacketType, send_packet
-from protocol_constants import next_id
+from protocol_constants import PacketType
+import link
 
 def send_button_packet():
-    send_packet({
-        "packet_type": PacketType.TRIGGER_CAMERA,
-    })
-    pass
+    link.send_reliable({"packet_type": PacketType.TRIGGER_CAMERA})
+
 
 def send_sensitivity_packet():
     value = sensitivity.read()
     if value is None:
         return
-    
-    send_packet({
-        "packet_type": PacketType.SOUND_THRESHOLD_UPDATE,
-        "sound_thresh": value,
-    })
+    link.send_sound_threshold(value)
+
+
+_pending_threshold = None  # newest knob value that hasn't been sent yet
+
 
 def poll_hardware():
+    global _pending_threshold
+
     if button.was_pressed():
         send_button_packet()
-    
+
     if sensitivity.has_changed():
-        send_sensitivity_packet()
+        _pending_threshold = sensitivity.read()   # remember only the newest value
+
+    if _pending_threshold is not None and not link.is_busy():
+        link.send_sound_threshold(_pending_threshold)
+        _pending_threshold = None
