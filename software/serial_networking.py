@@ -243,6 +243,7 @@ def reconnect(s=None):
     print("Reconnect requested; RESET queued")
 
 def run_serial(serial_url: str):
+    s = None
     try:
         s = serial.serial_for_url(serial_url, timeout=.05)
         print("Connected to", serial_url)
@@ -256,7 +257,7 @@ def run_serial(serial_url: str):
         print("Retrying in 3 seconds")
         time.sleep(3)
     finally:
-        if s.is_open:
+        if s is not None and s.is_open:
             s.close()
 
 def run_serial_forever(serial_url="rfc2217://localhost:4000"):
