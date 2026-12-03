@@ -4,18 +4,8 @@ import time
 import threading
 from collections import deque
 from typing import Any, Callable
+from constants import PacketType, ErrorCode, Timing
 import serial
-
-class PacketType:
-    ACK=0; HEARTBEAT=1; HEARTBEAT_RESPONSE=2; DECIBLES_UPDATE=3
-    TRIGGER_CAMERA=4; SOUND_THRESHOLD_UPDATE=5; EVENT=6; ERROR=7; RESET=8
-class ErrorCode:
-    INVALID_JSON=0; NOT_AN_OBJECT=1; MISSING_KEY=2; INVALID_VALUE=3
-    UNKNOWN_PACKET_TYPE=4; LOCKDOWN=5; EMERGENCY=6
-class Timing:
-    HEARTBEAT_INTERVAL_S=5; ACK_TIMEOUT_S=.5; MAX_RETRIES=3
-    MISSED_HEARTBEATS_LIMIT=3; LOCKDOWN_TIMEOUT_S=15
-    ERROR_MIN_INTERVAL_S=1; PACKET_ID_MODULO=65536
 
 Handler = Callable[[dict[str, Any]], None]
 _handlers: dict[Any, Handler] = {}
@@ -93,6 +83,8 @@ def _receive(line, s):
         print("Invalid packet: expected JSON object")
         return
     ptype = packet.get("packet_type")
+    if not isinstance(ptype, PacketType):
+        return
     if ptype is None:
         print("Invalid packet: missing packet_type")
         _emit_error(s, ErrorCode.MISSING_KEY, "packet_type")
@@ -101,7 +93,7 @@ def _receive(line, s):
         print("Invalid packet_type value")
         _emit_error(s, ErrorCode.INVALID_VALUE, "packet_type must be numeric")
         return
-    required = {
+    required_keys = {
         PacketType.HEARTBEAT_RESPONSE: ("packet_id", "severity"),
         PacketType.SOUND_THRESHOLD_UPDATE: ("packet_id", "sound_tresh"),
         PacketType.EVENT: ("packet_id", "event_type", "state"),
@@ -109,7 +101,8 @@ def _receive(line, s):
         PacketType.TRIGGER_CAMERA: ("packet_id",),
         PacketType.HEARTBEAT: ("packet_id",),
         PacketType.RESET: ("packet_id",),
-    }.get(ptype, ("error_code",) if ptype == PacketType.ERROR else ())
+    }
+    required = required_keys.get(ptype, ("error_code",) if ptype == PacketType.ERROR else ())
     for key in required:
         if key not in packet:
             print("Invalid packet: missing", key)
@@ -193,7 +186,7 @@ def _pump(s):
     while _unreliable:
         _send(s, _unreliable.popleft())
     if _pending:
-        if now - _pending_sent_at >= Timing.ACK_TIMEOUT_S:
+        if (now - _pending_sent_at) * 1000 >= Timing.ACK_TIMEOUT_MS:
             if _pending_retries < Timing.MAX_RETRIES:
                 _send(s, _pending)
                 _pending_retries += 1
