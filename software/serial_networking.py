@@ -260,18 +260,18 @@ def poll_serial(serial_url="rfc2217://localhost:4000"):
 
 def run_serial_forever(serial_url="rfc2217://localhost:4000"):
     """"Keep the connection to the EPS open and handle packets. Runs forever."""
-    while True:
-        try:
-            with serial.serial_for_url(serial_url, timeout=0.05) as s:
+    try:
+        with serial.serial_for_url(serial_url, timeout=0.05) as s:
+            while True:
                 print("Connected to", serial_url)
                 while True:
                     line = s.readline()
                     if line:
                         _receive(line, s)
                     _pump(s)
-        except serial.SerialException as exc:
-            print("Serial connection error:", exc, "- retrying in 2 s")
-            time.sleep(2)
+    except serial.SerialException as exc:
+        print("Serial connection error:", exc, "- retrying in 2 s")
+        time.sleep(2)
 
 
 async def run_serial(serial_url="rfc2217://localhost:4000"):
